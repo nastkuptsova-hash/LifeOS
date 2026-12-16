@@ -50,9 +50,9 @@ main{flex:1;overflow-y:auto;padding:4px 18px 16px}
 .nav{display:flex;border-top:1px solid var(--line);background:var(--bg)}.nav button{flex:1;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut)}.nav button.on{color:var(--ac)}
 .mi{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;text-align:left}.mi b{color:var(--mut);font-weight:600}
 .go{flex:none;align-self:center;font-size:12.5px;color:var(--ac);padding:4px 10px;border-radius:99px;background:var(--acs)}
+.row.d .rt{text-decoration:line-through}
 </style></head><body>
 <header><h1>LifeOS</h1><div class="hr"><div id="dd"></div><div class="sub" id="dw"></div></div></header>
-<div class="chips spheres" id="sph"></div>
 <main id="list"></main>
 <div class="addbar"><input id="add" enterkeyhint="done" autocomplete="off"><button id="addb" aria-label="Добавить">＋</button></div>
 <nav class="nav"><button id="nh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg><span>Главная</span></button><button id="nm"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Ещё</span></button></nav>
@@ -84,7 +84,7 @@ function advance(t){const r=t.rec,td=today();let nx;if(r.mode==='cal'){nx=t.date
 function complete(t){
  const open=t.subs.filter(s=>!s.done);if(open.length){toast('Есть незакрытые пункты: '+open.length);openSheet(t);return}
  const u=snap(),now=Date.now();
- if(t.rec){S.tasks.push(fix(Object.assign({},t,{id:uid(),rec:null,due:'',status:'done',doneAt:now,subs:t.subs.map(s=>Object.assign({},s))})));advance(t)}else{t.status='done';t.doneAt=now}
+ if(t.rec){S.tasks.push(fix(Object.assign({},t,{id:uid(),rec:null,due:'',status:'done',doneAt:now,date:today(),week:cur(),subs:t.subs.map(s=>Object.assign({},s))})));advance(t)}else{t.status='done';t.doneAt=now}
  save();render();toast('Выполнено',u)}
 function setStatus(t,st){const u=snap();t.status=st;t.doneAt=st==='open'?0:Date.now();save();render();return u}
 const V={inbox:t=>op(t)&&!t.week&&!t.date&&!t.later&&!t.rec,later:t=>op(t)&&t.later,wait:t=>op(t)&&t.wait,rec:t=>op(t)&&t.rec,hist:t=>!op(t)};
@@ -110,33 +110,52 @@ const fl=t=>!sph||t.sphere===sph;
 function vList(L,f,sort){const bk=el('div','wn'),b=el('button','chip','‹ Ещё');b.onclick=()=>{scr='more';render()};bk.append(b,el('div','wl',T[scr]),el('span'));L.append(bk);
  const a=S.tasks.filter(f).filter(['inbox','rec','hist'].includes(scr)?()=>1:fl).sort(sort||srt);if(!a.length)L.append(el('div','empty',E[scr]));a.forEach(t=>L.append(row(t)))}
 function bar(label,onP,onN,onC){const nav=el('div','wn'),p=el('button','chip','‹'),n=el('button','chip','›'),lb=el('div','wl',label);p.onclick=onP;n.onclick=onN;if(onC)lb.onclick=onC;nav.append(p,lb,n);return nav}
+const srt2=(a,b)=>((a.status==='done')-(b.status==='done'))||srt(a,b);
 function vWeek(L){
  const c=cur();L.append(bar((wk===c?'Эта неделя · ':'')+rng(wk),()=>{wk=addD(wk,-7);render()},()=>{wk=addD(wk,7);render()},()=>{wk=c;render()}));
+ const al=el('button','chip','Все недели'),aw=el('div');aw.style.margin='0 0 8px';al.onclick=()=>{scr='weeks';render()};aw.append(al);L.append(aw);
  const pl=past().length;if(pl){const b=el('button','bn','Не сделано на прошлых неделях: '+pl+' · Разобрать');b.onclick=()=>review([]);L.append(b)}
- const sec=(h,cls,a,d)=>{const x=el('div','dh'+(cls||''),h+(d?'  ›':''));if(d){x.style.cursor='pointer';x.onclick=()=>{dy=d;scr='day';render()}}L.append(x);if(!a.length)L.append(el('div','none','—'));a.sort(srt).forEach(t=>L.append(row(t)))};
- sec('На неделе, без дня','',S.tasks.filter(t=>op(t)&&t.week===wk&&!t.date&&fl(t)));
- for(let i=0;i<7;i++){const d=addD(wk,i);sec(D(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),d===today()?' td':'',S.tasks.filter(t=>op(t)&&t.date===d&&fl(t)),d)}}
+ const live=t=>t.status!=='cancelled';
+ const sec=(h,cls,a,d)=>{const x=el('div','dh'+(cls||''),h+(d?'  ›':''));if(d){x.style.cursor='pointer';x.onclick=()=>{dy=d;scr='day';render()}}L.append(x);if(!a.length)L.append(el('div','none','—'));a.sort(srt2).forEach(t=>L.append(row(t)))};
+ sec('На неделе, без дня','',S.tasks.filter(t=>live(t)&&t.week===wk&&!t.date));
+ for(let i=0;i<7;i++){const d=addD(wk,i);sec(D(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),d===today()?' td':'',S.tasks.filter(t=>live(t)&&t.date===d),d)}}
 function vDay(L){
  const td=today();L.append(bar((dy===td?'Сегодня · ':'')+D(dy).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}),()=>{dy=addD(dy,-1);render()},()=>{dy=addD(dy,1);render()},()=>{dy=td;render()}));
- const day=S.tasks.filter(t=>op(t)&&fl(t)&&(t.date===dy||(dy===td&&t.date&&t.date<td))).sort(srt);
- day.forEach(t=>L.append(row(t)));
- if(day.length)return;
- L.append(el('div','none','На этот день задач нет.'));
- const w=S.tasks.filter(t=>op(t)&&t.week===mon(dy)&&!t.date&&fl(t)).sort(srt);
- L.append(el('div','dh','Ещё на этой неделе'));if(!w.length)L.append(el('div','none','На этой неделе больше ничего нет.'));
- w.forEach(t=>{const r=row(t),g=el('button','go','на '+(dy===td?'сегодня':'этот день'));g.onclick=e=>{e.stopPropagation();const u=snap();t.date=dy;t.week=mon(dy);t.later=false;save();render();toast('Добавлено в день',u)};r.append(g);L.append(r)})}
-function vHome(L){const g=el('div','grid');[['day','День'],['week','Неделя'],['month','Месяц'],['quarter','Квартал'],['year','Год']].forEach(([k,l])=>{const c=el('button','card',l);c.onclick=()=>{scr=k;if(k==='day')dy=today();if(k==='week')wk=cur();render()};g.append(c)});L.append(g)}
+ const all=S.tasks.filter(t=>(op(t)&&(t.date===dy||(dy===td&&t.date&&t.date<td)))||(t.status==='done'&&t.date===dy)).sort(srt2);
+ const open=all.filter(op),done=all.filter(t=>!op(t));
+ open.forEach(t=>L.append(row(t)));
+ if(!open.length){
+  L.append(el('div','none',done.length?'На этот день всё сделано.':'На этот день задач нет.'));
+  const w=S.tasks.filter(t=>op(t)&&t.week===mon(dy)&&!t.date).sort(srt);
+  L.append(el('div','dh','Ещё на этой неделе'));if(!w.length)L.append(el('div','none','На этой неделе больше ничего нет.'));
+  w.forEach(t=>{const r=row(t),g=el('button','go','на '+(dy===td?'сегодня':'этот день'));g.onclick=e=>{e.stopPropagation();const u=snap();t.date=dy;t.week=mon(dy);t.later=false;save();render();toast('Добавлено в день',u)};r.append(g);L.append(r)})}
+ if(done.length){L.append(el('div','dh','Выполнено'));done.forEach(t=>L.append(row(t)))}}
+let av='month';const openG=new Set();
+function weekInfo(){const m={};S.tasks.forEach(t=>{if(t.status==='cancelled')return;const w=t.week||(t.date?mon(t.date):'');if(!w)return;(m[w]=m[w]||{n:0,d:0}).n++;if(t.status==='done')m[w].d++});return m}
+function vWeeks(L){
+ const c=cur(),m=weekInfo(),ks=Object.keys(m).sort();
+ const wrow=w=>{const b=el('button','mi',(w===c?'Эта неделя · ':'')+rng(w));b.append(el('b',null,m[w]?m[w].d+' из '+m[w].n:'пусто'));b.onclick=()=>{wk=w;scr='week';render()};return b};
+ const hh=el('div','wn');hh.append(el('div','wl','Недели'));L.append(hh);L.append(wrow(c));
+ const up=ks.filter(w=>w>c);if(up.length){L.append(el('div','dh','Предстоящие'));up.forEach(w=>L.append(wrow(w)))}
+ const pa=ks.filter(w=>w<c).reverse();L.append(el('div','dh','Прошедшие'));
+ if(!pa.length){L.append(el('div','none','Прошедших недель с записями пока нет.'));return}
+ const tg=el('div','chips');tg.style.marginBottom='8px';[['month','Месяц'],['year','Год']].forEach(([k,l])=>{const b=el('button','chip'+(av===k?' on':''),l);b.onclick=()=>{av=k;render()};tg.append(b)});L.append(tg);
+ const acc=(key,label,n,fill)=>{const box=el('div'),h=el('button','mi',(openG.has(key)?'▾ ':'▸ ')+label),body=el('div');body.style.cssText='margin:0 0 8px 10px;display:'+(openG.has(key)?'block':'none');h.append(el('b',null,n+' нед.'));
+  h.onclick=()=>{if(openG.has(key))openG.delete(key);else openG.add(key);h.firstChild.textContent=(openG.has(key)?'▾ ':'▸ ')+label;body.style.display=openG.has(key)?'block':'none'};fill(body);box.append(h,body);return box};
+ const ml=w=>{const x=D(w).toLocaleDateString('ru-RU',{month:'long',year:'numeric'});return x[0].toUpperCase()+x.slice(1)};
+ const grp=(list,kf)=>{const g={};list.forEach(w=>{(g[kf(w)]=g[kf(w)]||[]).push(w)});return Object.keys(g).sort().reverse().map(k=>[k,g[k]])};
+ if(av==='month')grp(pa,w=>w.slice(0,7)).forEach(([k,ws])=>L.append(acc('m'+k,ml(ws[0]),ws.length,b=>ws.forEach(w=>b.append(wrow(w))))));
+ else grp(pa,w=>w.slice(0,4)).forEach(([y,ws])=>L.append(acc('y'+y,y,ws.length,b=>grp(ws,w=>w.slice(0,7)).forEach(([k,ms])=>b.append(acc('m'+k,ml(ms[0]),ms.length,b2=>ms.forEach(w=>b2.append(wrow(w)))))))))}
+function vHome(L){const g=el('div','grid');[['day','День'],['week','Недели'],['month','Месяц'],['quarter','Квартал'],['year','Год']].forEach(([k,l])=>{const c=el('button','card',l);c.onclick=()=>{scr=k;if(k==='day')dy=today();if(k==='week')wk=cur();render()};g.append(c)});L.append(g)}
 function vMore(L){[['inbox'],['later'],['wait'],['rec'],['hist']].forEach(([k])=>{const n=k==='hist'?0:S.tasks.filter(V[k]).length,b=el('button','mi',T[k]);if(n)b.append(el('b',null,n));b.onclick=()=>{scr=k;render()};L.append(b)});const s=el('button','mi','Сферы и резервная копия');s.onclick=openSettings;L.append(s)}
 function render(){
  const n=new Date(),p=x=>String(x).padStart(2,'0');
  $('dd').textContent=p(n.getDate())+'.'+p(n.getMonth()+1)+'.'+String(n.getFullYear()).slice(2);$('dw').textContent=n.toLocaleDateString('ru-RU',{weekday:'long'});
  const lists=['inbox','later','wait','rec','hist'];
  $('nh').classList.toggle('on',!(scr==='more'||lists.includes(scr)));$('nm').classList.toggle('on',scr==='more'||lists.includes(scr));
- const sc=$('sph');sc.textContent='';sc.style.display=['day','week','later','wait'].includes(scr)?'flex':'none';
- S.spheres.forEach(s=>{const c=el('button','chip'+(sph===s?' on':''),s);c.onclick=()=>{sph=sph===s?'':s;render()};sc.append(c)});
  document.querySelector('.addbar').style.display=PH[scr]?'flex':'none';$('add').placeholder=PH[scr]||'';
  const L=$('list');L.textContent='';
- if(scr==='home')vHome(L);else if(scr==='day')vDay(L);else if(scr==='week')vWeek(L);else if(scr==='more')vMore(L);
+ if(scr==='home')vHome(L);else if(scr==='day')vDay(L);else if(scr==='week')vWeek(L);else if(scr==='weeks')vWeeks(L);else if(scr==='more')vMore(L);
  else if(STUB[scr]){const hh=el('div','wn');hh.append(el('div','wl',STUB[scr]));L.append(hh);L.append(el('div','empty','Раздел «'+STUB[scr]+'» пока пустой, он появится позже.'))}
  else if(scr==='hist')vList(L,V.hist,(a,b)=>b.doneAt-a.doneAt);else if(scr==='rec')vList(L,V.rec,(a,b)=>(a.date<b.date?-1:1));else vList(L,V[scr])}
 function add(){
