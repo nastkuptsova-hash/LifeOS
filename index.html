@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Life OS — Задачи</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b5bd6"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Life OS">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1f2328;--mut:#7a7f87;--line:#e7e5e0;--ac:#5b5bd6;--acs:#ececfb;--red:#d94a4a;--star:#e0a100;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--card:#202226;--tx:#ececee;--mut:#8d929b;--line:#2d3036;--ac:#8c8cf0;--acs:#2a2a45;--red:#ef6b6b;--star:#f0b429}}
+:root[data-theme="dark"]{--bg:#16171a;--card:#202226;--tx:#ececee;--mut:#8d929b;--line:#2d3036;--ac:#8c8cf0;--acs:#2a2a45;--red:#ef6b6b;--star:#f0b429}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+header{padding:16px 18px 6px;display:flex;justify-content:space-between;align-items:flex-start}.gear{font-size:22px;padding:4px 8px;color:var(--mut)}h1{margin:0;font-size:26px;letter-spacing:-.02em}.sub{color:var(--mut);font-size:14px;text-transform:capitalize}
+.tabs,.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.tabs{padding:8px 18px}.tab{flex:none;padding:7px 13px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.tab.on{background:var(--ac);border-color:var(--ac);color:#fff}.tab b{font-weight:600;opacity:.7;margin-left:5px;font-size:12px}
+.spheres{padding:0 18px 8px}.chip{flex:none;padding:5px 11px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--mut);white-space:nowrap}
+.chip.on{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+main{flex:1;overflow-y:auto;padding:4px 18px 16px}
+.row{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.chk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--mut);margin-top:1px;position:relative}
+.chk.on{background:var(--ac);border-color:var(--ac)}.chk.on::after{content:"✓";color:#fff;position:absolute;inset:0;text-align:center;font-size:14px;line-height:20px}
+.rb{flex:1;min-width:0}.rt{word-break:break-word}.row.d .rt{text-decoration:line-through;color:var(--mut)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--mut);margin-top:3px}.meta .late{color:var(--red)}.meta .st{color:var(--star)}
+.empty{text-align:center;color:var(--mut);padding:48px 20px;font-size:15px}
+.addbar{display:flex;gap:8px;padding:10px 18px 12px;border-top:1px solid var(--line);background:var(--bg)}
+.addbar input{flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.addbar button{padding:0 18px;border-radius:12px;background:var(--ac);color:#fff;font-weight:600}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}.ov.show{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:90%;overflow-y:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet input,.sheet textarea{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-top:6px}
+.sheet .title{font-size:19px;font-weight:600;margin:0}.sheet textarea{resize:vertical}
+.f{margin-top:14px}.f>label{font-size:12.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.f .chips{margin-top:6px;flex-wrap:wrap}
+.tog{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);margin-right:8px}.tog.on{border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.acts{display:flex;gap:10px;margin-top:20px}.acts button{flex:1;padding:12px;border-radius:12px;font-weight:600}
+.ok{background:var(--ac);color:#fff}.del{background:var(--card);color:var(--red);border:1px solid var(--line)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:#2b2d33;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;display:none;z-index:30;white-space:nowrap}
+.toast.show{display:block}.toast button{color:#b9b9ff;margin-left:12px;font-weight:600}
+</style></head><body>
+<header><div><h1>Задачи</h1><div class="sub" id="dt"></div></div><button class="gear" id="gear" aria-label="Настройки">⚙︎</button></header>
+<div class="tabs" id="tabs"></div><div class="chips spheres" id="sph"></div>
+<main id="list"></main>
+<div class="addbar"><input id="add" placeholder="Новая задача…" enterkeyhint="done" autocomplete="off"><button id="addb" aria-label="Добавить">＋</button></div>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='lifeos.tasks.v1',$=id=>document.getElementById(id);
+let S={tasks:[],spheres:['Работа','Дом','Здоровье','Деньги','Отношения','Развитие']},view='inbox',sph='',edit=null,tt;
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const today=()=>iso(new Date()),plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const V={inbox:t=>!t.done&&!t.date&&!t.sphere&&!t.wait,today:t=>!t.done&&t.date&&t.date<=today(),soon:t=>!t.done&&t.date&&t.date>today(),wait:t=>!t.done&&t.wait,all:t=>!t.done,done:t=>t.done};
+const N={inbox:'Входящие',today:'Сегодня',soon:'Скоро',wait:'Жду ответа',all:'Все',done:'Готово'};
+const E={inbox:'Входящие пусты. Записывай мысли сюда без даты и сферы — разберёшь потом.',today:'На сегодня ничего нет.',soon:'Ближайших задач с датой нет.',wait:'Ты ни от кого ничего не ждёшь.',all:'Активных задач нет.',done:'Выполненных задач пока нет.'};
+function dlabel(s){if(s===today())return'Сегодня';if(s===plus(1))return'Завтра';if(s===plus(-1))return'Вчера';return new Date(s+'T00:00').toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'})}
+function toast(m,undo){const t=$('toast');t.textContent=m;if(undo){const b=el('button',null,'Отменить');b.onclick=()=>{undo();t.classList.remove('show')};t.append(b)}t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),undo?5000:2500)}
+function render(){
+ $('dt').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+ const tb=$('tabs');tb.textContent='';
+ Object.keys(N).forEach(k=>{const b=el('button','tab'+(k===view?' on':''),N[k]);if(k!=='done'){const n=S.tasks.filter(V[k]).length;if(n)b.append(el('b',null,n))}b.onclick=()=>{view=k;render()};tb.append(b)});
+ const sc=$('sph');sc.textContent='';sc.style.display=view==='inbox'?'none':'flex';
+ S.spheres.forEach(s=>{const c=el('button','chip'+(sph===s?' on':''),s);c.onclick=()=>{sph=sph===s?'':s;render()};sc.append(c)});
+ let a=S.tasks.filter(V[view]);if(sph&&view!=='inbox')a=a.filter(t=>t.sphere===sph);
+ a.sort(view==='done'?(x,y)=>(y.doneAt||0)-(x.doneAt||0):(x,y)=>(y.prio-x.prio)||((x.date||'9')<(y.date||'9')?-1:(x.date||'9')>(y.date||'9')?1:0)||x.created-y.created);
+ const L=$('list');L.textContent='';
+ if(!a.length)L.append(el('div','empty',E[view]));
+ a.forEach(t=>{
+  const r=el('div','row'+(t.done?' d':'')),c=el('button','chk'+(t.done?' on':''));c.setAttribute('aria-label','Отметить выполненной');
+  c.onclick=e=>{e.stopPropagation();const was=t.done;t.done=!was;t.doneAt=t.done?Date.now():0;save();render();if(t.done)toast('Выполнено',()=>{t.done=false;t.doneAt=0;save();render()})};
+  const b=el('div','rb');b.append(el('div','rt',t.t));const m=el('div','meta');
+  if(t.prio)m.append(el('span','st','★ приоритет'));
+  if(t.date)m.append(el('span',!t.done&&t.date<today()?'late':'',dlabel(t.date)));
+  if(t.sphere)m.append(el('span',null,t.sphere));
+  if(t.wait)m.append(el('span',null,'⏳ '+(t.who||'жду ответа')));
+  if(t.note)m.append(el('span',null,'✎ заметка'));
+  if(m.children.length)b.append(m);r.append(c,b);r.onclick=()=>openSheet(t);L.append(r)});
+}
+function add(){
+ const i=$('add'),v=i.value.trim();if(!v)return;
+ const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:v,note:'',date:'',sphere:'',prio:false,wait:false,who:'',done:false,doneAt:0,created:Date.now()};
+ if(view==='today')t.date=today();if(view==='soon')t.date=plus(1);if(view==='wait')t.wait=true;
+ if(sph&&view!=='inbox'&&view!=='done')t.sphere=sph;
+ S.tasks.push(t);save();i.value='';
+ if(!V[view](t)){view='inbox';toast('Добавлено во «Входящие»')}
+ render()}
+$('add').onkeydown=e=>{if(e.key==='Enter')add()};$('addb').onclick=add;
+function fld(l,...n){const f=el('div','f');f.append(el('label',null,l),...n);return f}
+function openSheet(t){
+ edit=t;const s=$('sheet');s.textContent='';
+ const ti=el('input','title');ti.value=t.t;ti.placeholder='Что нужно сделать';ti.oninput=()=>{t.t=ti.value;save()};
+ const no=el('textarea');no.rows=3;no.placeholder='Заметка';no.value=t.note||'';no.oninput=()=>{t.note=no.value;save()};
+ const di=el('input');di.type='date';di.value=t.date||'';di.onchange=()=>{t.date=di.value;save()};
+ const qd=el('div','chips');[['Сегодня',0],['Завтра',1],['Без даты',null]].forEach(([l,n])=>{const c=el('button','chip',l);c.onclick=()=>{t.date=n===null?'':plus(n);di.value=t.date;save()};qd.append(c)});
+ const sc=el('div','chips');const drawS=()=>{sc.textContent='';S.spheres.forEach(x=>{const c=el('button','chip'+(t.sphere===x?' on':''),x);c.onclick=()=>{t.sphere=t.sphere===x?'':x;save();drawS()};sc.append(c)})};drawS();
+ const ns=el('input');ns.placeholder='Новая сфера — введи и нажми Enter';ns.onkeydown=e=>{const v=ns.value.trim();if(e.key==='Enter'&&v){if(!S.spheres.includes(v))S.spheres.push(v);t.sphere=v;ns.value='';save();drawS()}};
+ const pr=el('button','tog'+(t.prio?' on':''),'★ Приоритет');pr.onclick=()=>{t.prio=!t.prio;pr.classList.toggle('on',t.prio);save()};
+ const wt=el('button','tog'+(t.wait?' on':''),'⏳ Жду ответа');
+ const wi=el('input');wi.placeholder='От кого / чего жду';wi.value=t.who||'';wi.style.display=t.wait?'block':'none';wi.oninput=()=>{t.who=wi.value;save()};
+ wt.onclick=()=>{t.wait=!t.wait;wt.classList.toggle('on',t.wait);wi.style.display=t.wait?'block':'none';save()};
+ const tg=el('div');tg.append(pr,wt,wi);
+ const ok=el('button','ok','Готово'),dl=el('button','del','Удалить');ok.onclick=closeSheet;
+ dl.onclick=()=>{if(dl.dataset.s){S.tasks=S.tasks.filter(x=>x!==t);edit=null;save();closeSheet()}else{dl.dataset.s=1;dl.textContent='Точно удалить?'}};
+ const ac=el('div','acts');ac.append(dl,ok);
+ s.append(ti,fld('Заметка',no),fld('Срок',qd,di),fld('Сфера',sc,ns),fld('Метки',tg),ac);
+ $('ov').classList.add('show')}
+function closeSheet(){if(edit&&!edit.t.trim())S.tasks=S.tasks.filter(x=>x!==edit);edit=null;save();$('ov').classList.remove('show');render()}
+$('ov').onclick=e=>{if(e.target===$('ov'))closeSheet()};
+
+function openSettings(){
+ edit=null;const s=$('sheet');s.textContent='';
+ s.append(el('p','title','Резервная копия'),el('p','sub','Данные хранятся только на этом телефоне. Сохрани копию, чтобы не потерять задачи, если память браузера очистится.'));
+ const ta=el('textarea');ta.rows=6;ta.placeholder='Здесь появится копия. Для восстановления вставь сюда сохранённый текст.';
+ const ex=el('button','ok','Скопировать копию'),im=el('button','del','Восстановить из текста');
+ ex.onclick=async()=>{ta.value=JSON.stringify(S);ta.select();let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){}toast(ok?'Копия скопирована — вставь её в заметки':'Выдели текст и скопируй вручную')};
+ im.onclick=()=>{if(!im.dataset.s){im.dataset.s=1;im.textContent='Заменить все данные?';return}
+  try{const d=JSON.parse(ta.value);if(!Array.isArray(d.tasks))throw 0;S=Object.assign({tasks:[],spheres:S.spheres},d);save();closeSheet();toast('Данные восстановлены')}catch(e){im.dataset.s='';im.textContent='Восстановить из текста';toast('Не удалось прочитать копию')}};
+ const ac=el('div','acts');ac.append(ex,im);const cl=el('button','tog','Закрыть');cl.style.marginTop='14px';cl.onclick=closeSheet;
+ s.append(ta,ac,cl);$('ov').classList.add('show')}
+$('gear').onclick=openSettings;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script></body></html>
