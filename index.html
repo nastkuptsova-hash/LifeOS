@@ -69,7 +69,17 @@ main{flex:1;overflow-y:auto;padding:20px 22px 24px}
 .tile.c{border-color:transparent;background:var(--soft)}
 .tile b{font:400 26px/1 var(--serif);letter-spacing:-.02em}.tile span{font-size:12px;color:var(--mut)}
 .tile svg{position:absolute;right:8px;top:10px;width:12px;height:12px;color:var(--mut)}.tile.z b{color:var(--mut)}.tile.r b{color:var(--red)}
-.dh.gh{display:flex;justify-content:space-between}.meta.late{color:var(--red)}
+.dh.gh{display:flex;justify-content:space-between}
+header.hm{padding-bottom:16px}
+.mg{width:100%;padding:10px 0;margin:0 0 6px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-size:14px}
+.mg:focus{outline:none;border-bottom-color:var(--ac)}.mg::placeholder{color:var(--mut)}
+.pgt{display:flex;justify-content:space-between;font-size:13px;margin-top:14px}.pgt b{font-weight:500}.pgt span{color:var(--mut)}
+.pgb{height:2px;background:var(--line);margin:8px 0 0;position:relative}.pgb i{position:absolute;left:0;top:0;bottom:0;background:var(--mut)}
+.cal{margin-top:18px}.cal .w,.cal .g{display:grid;grid-template-columns:repeat(7,1fr)}.cal .w span{text-align:center;font-size:12px;color:var(--mut);padding-bottom:6px}
+.cal .g div{height:40px}.cal .g button{height:40px;font-size:15px;position:relative;padding:0}.cal .g .pa{color:var(--mut);opacity:.75}
+.cal .g .tdc{color:var(--ac);font-weight:600}.cal .g .tdc::before{content:"";position:absolute;inset:3px 6px;border:1.5px solid var(--ac);border-radius:var(--r)}
+.cal .g i{position:absolute;left:50%;bottom:5px;margin-left:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--tx)}.cal .g .pa i{background:var(--mut)}
+.kv{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}.kv b{font-weight:500}.meta.late{color:var(--red)}
 .ov.full{align-items:stretch}.ov.full .sheet{height:100%;max-height:100%;border-radius:0;font-size:12px;padding:0;display:flex;flex-direction:column;overflow:hidden}
 .bd{flex:1;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 22px 22px}
 .sv{flex:none;padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}.sv .ok{width:100%;padding:12px;border-radius:var(--r);font-weight:600}
@@ -85,7 +95,7 @@ main{flex:1;overflow-y:auto;padding:20px 22px 24px}
 <div class="toast" id="toast"></div>
 <script>
 const KEY='lifeos.tasks.v2',$=id=>document.getElementById(id);
-let S={tasks:[],spheres:['Работа','Дом','Здоровье','Деньги','Отношения','Развитие']},sph='',edit=null,tt;
+let S={tasks:[],months:{},spheres:['Работа','Дом','Здоровье','Деньги','Отношения','Развитие']},sph='',edit=null,tt;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const today=()=>iso(new Date()),D=s=>new Date(s+'T00:00');
@@ -94,7 +104,7 @@ const mon=s=>{const d=D(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)
 const cur=()=>mon(today());let wk=cur();
 function addU(s,n,u){if(u==='d')return addD(s,Math.round(n));if(u==='w')return addD(s,Math.round(n*7));if(u==='y')n*=12;const m=Math.floor(n),f=Math.round((n-m)*30),d=D(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return addD(iso(d),f)}
 const fix=t=>{const x=Object.assign({id:uid(),t:'',note:'',date:'',due:'',week:'',later:false,sphere:'',prio:false,wait:false,who:'',subs:[],status:t.status||(t.done?'done':'open'),doneAt:0,created:Date.now(),rec:null},t);x.status=t.status||(t.done?'done':'open');x.later=false;x.subs=(x.subs||[]).map(u=>Object.assign({opt:false},u));if(x.date&&!x.week)x.week=mon(x.date);return x};
-try{const r=localStorage.getItem(KEY)||localStorage.getItem('lifeos.tasks.v1');if(r){const d=JSON.parse(r);S.tasks=(d.tasks||[]).map(fix);if(d.spheres)S.spheres=d.spheres}}catch(e){}
+try{const r=localStorage.getItem(KEY)||localStorage.getItem('lifeos.tasks.v1');if(r){const d=JSON.parse(r);S.tasks=(d.tasks||[]).map(fix);if(d.spheres)S.spheres=d.spheres;if(d.months)S.months=d.months}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
 const op=t=>t.status==='open',late=t=>{const d=t.due||t.date;return d&&d<today()};
@@ -116,7 +126,25 @@ const V={inbox:t=>op(t)&&!t.week&&!t.date&&!t.later&&!t.rec,later:t=>op(t)&&t.la
 const T={inbox:'Входящие',later:'Потом',wait:'Жду ответа',rec:'Повторы',hist:'История',overdue:'Просроченные',nodate:'Без даты'};
 const E={inbox:'Входящие пусты. Записывай мысли сюда без срока — разберёшь потом.',later:'В «Потом» ничего нет.',wait:'Ты ни от кого ничего не ждёшь.',rec:'Повторяющихся дел нет. Включи «Повторять» в карточке задачи.',hist:'История пока пуста.',overdue:'Просроченных задач нет.',nodate:'Задач без даты нет.'};
 const PH={day:'Новая задача на этот день…',week:'Новая задача на эту неделю…',inbox:'Быстрая мысль во входящие…',later:'Новая задача «на потом»…',wait:'Что жду…'};
-const STUB={month:'Месяц',quarter:'Квартал',year:'Год'};
+const STUB={quarter:'Квартал',year:'Год'};
+const curMo=()=>today().slice(0,8)+'01';let mo=curMo();
+const addM=(s,n)=>{const d=D(s);d.setDate(1);d.setMonth(d.getMonth()+n);return iso(d)};
+const monN=s=>{const x=D(s).toLocaleDateString('ru-RU',{month:'long'});return x[0].toUpperCase()+x.slice(1)};
+function vMonth(L){
+ const cm=curMo(),td=today(),key=mo.slice(0,7),dim=new Date(D(mo).getFullYear(),D(mo).getMonth()+1,0).getDate();
+ L.append(bar(mo===cm?'Этот месяц':'К этому месяцу',()=>{mo=addM(mo,-1);render()},()=>{mo=addM(mo,1);render()},()=>{mo=cm;render()}));
+ S.months=S.months||{};
+ const gi=el('input','mg');gi.placeholder='Главное в этом месяце — по желанию';gi.value=S.months[key]||'';gi.oninput=()=>{S.months[key]=gi.value;save()};L.append(gi);
+ const p=mo<cm?dim:mo>cm?0:+td.slice(8)-1,pt=el('div','pgt');
+ pt.append(el('b',null,mo<cm?'Месяц прошёл':mo>cm?'Месяц впереди':'Прошло '+p+' из '+dim+' '+(dim%10===1&&dim%100!==11?'дня':'дней')),el('span',null,mo===cm?'осталось '+(dim-p):''));
+ const pb=el('div','pgb'),fi=el('i');fi.style.width=Math.round(p/dim*100)+'%';pb.append(fi);L.append(pt,pb);
+ const cal=el('div','cal'),w=el('div','w'),g=el('div','g');'ПВСЧПСВ'.split('').forEach(l=>w.append(el('span',null,l)));
+ for(let i=0;i<(D(mo).getDay()+6)%7;i++)g.append(el('div'));
+ const has=new Set(S.tasks.filter(t=>t.status!=='cancelled'&&t.date&&t.date.slice(0,7)===key).map(t=>t.date));
+ for(let d=1;d<=dim;d++){const ds=key+'-'+String(d).padStart(2,'0'),b=el('button',(ds<td?'pa ':'')+(ds===td?'tdc':''),String(d));b.setAttribute('aria-label',dlabel(ds));if(has.has(ds))b.append(el('i'));b.onclick=()=>{dy=ds;scr='day';render()};g.append(b)}
+ cal.append(w,g);L.append(cal);
+ if(mo<=cm){const m=S.tasks.filter(t=>t.date&&t.date.slice(0,7)===key);
+  if(m.length){L.append(el('div','dh','Итог месяца'));[['Сделано',m.filter(t=>t.status==='done').length],['Отменено',m.filter(t=>t.status==='cancelled').length],['Не закончено',m.filter(t=>op(t)&&t.date<td).length]].forEach(([a,b])=>{const k=el('div','kv');k.append(el('span',null,a),el('b',null,String(b)));L.append(k)})}}}
 const plr=(n,f)=>n%10===1&&n%100!==11?f[0]:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?f[1]:f[2];
 const dayN=d=>Math.round((D(today())-D(d))/864e5);
 const OV=t=>op(t)&&late(t),ND=t=>op(t)&&!t.date&&!t.rec,TD=t=>op(t)&&t.date===today()&&!late(t);
@@ -143,6 +171,7 @@ let scr='home',dy=today();
 const TITLE=()=>scr==='more'?'Ещё':scr==='weeks'?'Недели':STUB[scr]||T[scr]||'';
 function drawHead(){
  const h=$('hd');h.textContent='';
+ if(scr==='month'){h.className='hm';const hd=el('div','hd1'),b=el('div','big',monN(mo));b.style.fontSize='50px';hd.append(b,el('div','my',String(D(mo).getFullYear())));h.append(el('div','brand','LifeOS'),hd);return}
  if(!['home','day','week'].includes(scr)){h.className='hs';h.append(el('div','brand','LifeOS'),el('h1',null,TITLE()));return}
  h.className='';
  const base=scr==='day'?dy:scr==='week'&&wk!==cur()?wk:today(),d=D(base),mn=d.toLocaleDateString('ru-RU',{month:'long'});
@@ -202,7 +231,7 @@ function vWeeks(L){
  const grp=(list,kf)=>{const g={};list.forEach(w=>{(g[kf(w)]=g[kf(w)]||[]).push(w)});return Object.keys(g).sort().reverse().map(k=>[k,g[k]])};
  if(av==='month')grp(pa,w=>w.slice(0,7)).forEach(([k,ws])=>L.append(acc('m'+k,ml(ws[0]),ws.length,b=>ws.forEach(w=>b.append(wrow(w))))));
  else grp(pa,w=>w.slice(0,4)).forEach(([y,ws])=>L.append(acc('y'+y,y,ws.length,b=>grp(ws,w=>w.slice(0,7)).forEach(([k,ms])=>b.append(acc('m'+k,ml(ms[0]),ms.length,b2=>ms.forEach(w=>b2.append(wrow(w)))))))))}
-function vHome(L){const g=el('div','grid');[['day','День'],['week','Недели'],['month','Месяц'],['quarter','Квартал'],['year','Год']].forEach(([k,l])=>{const c=el('button','card',l);c.onclick=()=>{scr=k;if(k==='day')dy=today();if(k==='week')wk=cur();render()};g.append(c)});L.append(g)}
+function vHome(L){const g=el('div','grid');[['day','День'],['week','Недели'],['month','Месяц'],['quarter','Квартал'],['year','Год']].forEach(([k,l])=>{const c=el('button','card',l);c.onclick=()=>{scr=k;if(k==='day')dy=today();if(k==='month')mo=curMo();if(k==='week')wk=cur();render()};g.append(c)});L.append(g)}
 function vMore(L){[['inbox'],['wait'],['rec'],['hist']].forEach(([k])=>{const n=k==='hist'?0:S.tasks.filter(V[k]).length,b=el('button','mi',T[k]);if(n)b.append(el('b',null,n));b.onclick=()=>{scr=k;render()};L.append(b)});const s=el('button','mi','Сферы и резервная копия');s.onclick=openSettings;L.append(s)}
 function render(){
  drawHead();
@@ -211,7 +240,7 @@ function render(){
  $('fab').style.display=PH[scr]?'flex':'none';
  const L=$('list');L.textContent='';
  if(scr==='home')vHome(L);else if(scr==='day')vDay(L);else if(scr==='week')vWeek(L);else if(scr==='weeks')vWeeks(L);else if(scr==='more')vMore(L);
- else if(scr==='overdue'||scr==='nodate')vGroups(L);else if(STUB[scr]){L.append(el('div','empty','Раздел «'+STUB[scr]+'» пока пустой, он появится позже.'))}
+ else if(scr==='month')vMonth(L);else if(scr==='overdue'||scr==='nodate')vGroups(L);else if(STUB[scr]){L.append(el('div','empty','Раздел «'+STUB[scr]+'» пока пустой, он появится позже.'))}
  else if(scr==='hist')vList(L,V.hist,(a,b)=>b.doneAt-a.doneAt);else if(scr==='rec')vList(L,V.rec,(a,b)=>(a.date<b.date?-1:1));else vList(L,V[scr])}
 function newTask(){const t=fix({t:''});if(scr==='day'){t.date=dy;t.week=mon(dy)}if(scr==='week')t.week=wk;if(scr==='wait')t.wait=true;S.tasks.push(t);save();openSheet(t)}
 $('fab').onclick=newTask;$('nh').onclick=()=>{scr='home';render()};$('nm').onclick=()=>{scr='more';render()};
