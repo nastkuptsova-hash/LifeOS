@@ -218,8 +218,8 @@ function drawHead(){
  if(scr==='month'){h.className='hm';const hd=el('div','hd1'),b=el('div','big',monN(mo));b.style.fontSize='50px';hd.append(b,el('div','my',String(D(mo).getFullYear())));h.append(el('div','brand','LifeOS'),hd);return}
  if(!['home','day','week'].includes(scr)){h.className='hs';h.append(el('div','brand','LifeOS'),el('h1',null,TITLE()));return}
  h.className='';
- const base=scr==='day'?dy:scr==='week'&&wk!==cur()?wk:today(),d=D(base),mn=d.toLocaleDateString('ru-RU',{month:'long'});
- const hd=el('div','hd1');hd.append(el('div','big',String(d.getDate())),el('div','my',mn[0].toUpperCase()+mn.slice(1)+' '+d.getFullYear()));
+ const base=scr==='day'?dy:scr==='week'&&wk!==cur()?wk:today(),d=D(base),mn=d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'}).replace(/^\d+\s*/,'');
+ const hd=el('div','hd1');hd.append(el('div','big',String(d.getDate())),el('div','my',mn+' '+d.getFullYear()));
  const ws=el('div','wds'),m0=mon(base),td=today();
  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach((l,i)=>{const x=addD(m0,i);ws.append(el('span',x===base?'on':x===td?'tdy':'',l))});
  h.append(el('div','brand','LifeOS'),hd,ws)}
