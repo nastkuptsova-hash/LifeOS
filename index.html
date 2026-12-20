@@ -93,6 +93,8 @@ header.hm{padding-bottom:16px}
 .jr{padding:2px 0 0}.jd{font-size:12px;font-weight:600;color:var(--mut);margin:16px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}.jd:first-child{margin-top:8px}
 .je{position:relative;padding:0 0 14px 24px}.je::before{content:"";position:absolute;left:4px;top:13px;bottom:-4px;width:1px;background:var(--line)}.je:last-child::before{display:none}
 .jm{position:absolute;left:0;top:4px;width:10px;height:10px;border:1.5px solid var(--mut);border-radius:2px;background:var(--bg)}.jm.k{background:var(--ac);border-color:var(--ac)}.jm.r{background:var(--red);border-color:var(--red)}.jt{color:var(--mut)}
+
+.progress{height:6px;background:var(--soft);border-radius:8px;overflow:hidden;margin:9px 0 5px}.progress-fill{height:100%;background:var(--ac);border-radius:8px}.goal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.goal-tile,.project-tile{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;color:var(--tx);margin-bottom:10px}.goal-tile{aspect-ratio:1/1;display:flex;flex-direction:column;justify-content:center}.goal-name{font:400 17px/1.2 var(--serif);word-break:break-word}.goal-meta{font-size:11px;color:var(--mut);margin-top:5px}.goal-tabs{padding:8px 0 14px;flex-wrap:nowrap}.goal-tabs .tab{font-size:12px;padding:7px 10px}.project-tile{display:block}
 </style></head><body>
 <header id="hd"></header>
 <main id="list"></main>
@@ -110,11 +112,11 @@ const addD=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
 const mon=s=>{const d=D(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
 const cur=()=>mon(today());let wk=cur();
 function addU(s,n,u){if(u==='d')return addD(s,Math.round(n));if(u==='w')return addD(s,Math.round(n*7));if(u==='y')n*=12;const m=Math.floor(n),f=Math.round((n-m)*30),d=D(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+m);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return addD(iso(d),f)}
-const fix=t=>{const x=Object.assign({id:uid(),t:'',note:'',date:'',due:'',week:'',later:false,sphere:'',prio:false,wait:false,who:'',subs:[],status:t.status||(t.done?'done':'open'),doneAt:0,created:Date.now(),rec:null},t);x.status=t.status||(t.done?'done':'open');x.later=false;x.subs=(x.subs||[]).map(u=>Object.assign({opt:false},u));if(x.date&&!x.week)x.week=mon(x.date);if(!Array.isArray(x.log))x.log=[{at:x.created,k:'create',tx:'Задача создана'}];return x};
-try{const r=localStorage.getItem(KEY)||localStorage.getItem('lifeos.tasks.v1');if(r){const d=JSON.parse(r);S.tasks=(d.tasks||[]).map(fix);if(d.spheres)S.spheres=d.spheres;if(d.months)S.months=d.months;['projects','goals','wishes'].forEach(k=>{if(Array.isArray(d[k]))S[k]=d[k]})}}catch(e){}
+const fix=t=>{const x=Object.assign({id:uid(),t:'',note:'',date:'',due:'',week:'',later:false,sphere:'',projectId:'',prio:false,wait:false,who:'',subs:[],status:t.status||(t.done?'done':'open'),doneAt:0,created:Date.now(),rec:null},t);x.status=t.status||(t.done?'done':'open');x.later=false;x.subs=(x.subs||[]).map(u=>Object.assign({opt:false},u));if(x.date&&!x.week)x.week=mon(x.date);if(!Array.isArray(x.log))x.log=[{at:x.created,k:'create',tx:'Задача создана'}];return x};
+try{const r=localStorage.getItem(KEY)||localStorage.getItem('lifeos.tasks.v1');if(r){const d=JSON.parse(r);S.tasks=(d.tasks||[]).map(fix);if(d.projects)S.projects=d.projects.map(x=>Object.assign({id:uid(),status:x.done?'done':'active',goalId:'',log:[]},x));if(d.goals)S.goals=d.goals.map(x=>Object.assign({id:uid(),status:x.done?'done':'active',log:[]},x));if(d.spheres)S.spheres=d.spheres;if(d.months)S.months=d.months;['projects','goals','wishes'].forEach(k=>{if(Array.isArray(d[k]))S[k]=d[k]})}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-const op=t=>t.status==='open',late=t=>{const d=t.due||t.date;return d&&d<today()};
+const op=t=>t.status==='open'&&(!t.projectId||!['paused','someday','cancelled','done'].includes((S.projects.find(p=>p.id===t.projectId)||{}).status||'active')),late=t=>{const d=t.due||t.date;return d&&d<today()};
 const dlabel=s=>s===today()?'Сегодня':s===addD(today(),1)?'Завтра':s===addD(today(),-1)?'Вчера':D(s).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'});
 const rng=a=>{const f=s=>D(s).toLocaleDateString('ru-RU',{day:'numeric',month:'short'});return f(a)+' – '+f(addD(a,6))};
 const srt=(a,b)=>(b.prio-a.prio)||(a.created-b.created);
@@ -194,7 +196,7 @@ function drawHead(){
 function row(t){
  const r=el('div','row'+(op(t)?'':' d')),c=el('button','chk'+(t.status==='done'?' on':t.status==='cancelled'?' x':''));c.setAttribute('aria-label','Отметить');
  c.onclick=e=>{e.stopPropagation();if(op(t))complete(t);else{const u=setStatus(t,'open');toast('Возвращено в работу',u)}};
- const b=el('div','rb');b.append(el('div','rt'+(op(t)&&late(t)?' late':''),t.t));
+ const b=el('div','rb');b.append(el('div','rt'+(op(t)&&late(t)?' late':''),t.t));if(t.projectId){const pr=S.projects.find(p=>p.id===t.projectId);if(pr)b.append(el('div','meta','Проект · '+pr.t))}
  if(scr==='hist'&&!op(t))b.append(el('div','meta',(t.status==='done'?'выполнена · ':'отменена · ')+dlabel(iso(new Date(t.doneAt||Date.now())))+(t.reason?' · '+t.reason:'')));
  r.append(c,b);const ri=el('div','ri'),ic=(h,cl)=>{const x=el('span',cl||'');x.innerHTML=h;ri.append(x)};
  if(t.prio)ic('<b>!</b>','st');if(t.wait)ic(ICON.clock);if(t.rec)ic(ICON.rep);
@@ -299,7 +301,10 @@ function openSheet(t){
  const sbody=el('div');sbody.append(sl,ar,pl);
  secS=sect('Шаги',sbody,()=>{const rq=t.subs.filter(x=>!x.opt);return t.subs.length?rq.filter(x=>x.done).length+'/'+rq.length:''},t.subs.length>0);
  const sc=el('div','chips');sc.style.flexWrap='wrap';const drawS=()=>{sc.textContent='';S.spheres.forEach(x=>{const c=el('button','chip'+(t.sphere===x?' on':''),x);c.onclick=()=>{t.sphere=t.sphere===x?'':x;lg(t,'sphere',t.sphere?'Сфера: '+t.sphere:'Сфера убрана');save();drawS();secO.refresh()};sc.append(c)})};drawS();
- const obody=el('div');obody.append(el('div','sub','Сфера'),sc);secO=sect('Другое',obody,()=>t.sphere||'');
+ const projectSelect=el('select');
+ const drawProjects=()=>{projectSelect.textContent='';const none=el('option',null,'Без проекта');none.value='';projectSelect.append(none);S.projects.filter(p=>p.status==='active'||p.id===t.projectId).forEach(p=>{const o=el('option',null,p.t);o.value=p.id;if(p.id===t.projectId)o.selected=true;projectSelect.append(o)})};drawProjects();
+ projectSelect.onchange=()=>{const old=t.projectId||'',next=projectSelect.value;if(old!==next){if(old){const p=S.projects.find(x=>x.id===old);if(p){p.log=p.log||[];p.log.push({at:Date.now(),type:'move',taskId:t.id,task:t.t,to:S.projects.find(x=>x.id===next)?.t||'Без проекта'})}}if(next){const p=S.projects.find(x=>x.id===next);if(p){p.log=p.log||[];p.log.push({at:Date.now(),type:'add',taskId:t.id,task:t.t})}}t.projectId=next;lg(t,'project',next?'Перенесена в проект «'+(S.projects.find(x=>x.id===next)?.t||'')+'»':'Отвязана от проекта');save()}};
+ const obody=el('div');obody.append(el('div','sub','Сфера'),sc,el('div','sub','Проект'),projectSelect);secO=sect('Другое',obody,()=>[t.sphere,t.projectId?(S.projects.find(p=>p.id===t.projectId)?.t||'Проект'): ''].filter(Boolean).join(' · '));
  const rb=el('div'),tr=el('button','tog'+(t.rec?' on':''),'Повторять');
  const drawR=()=>{rb.textContent='';if(!t.rec)return;const r=t.rec,r1=el('div','in'),r2=el('div','in'),r3=el('div');
   const n=el('input');n.type='number';n.min='0.5';n.step='0.5';n.value=r.n;n.oninput=()=>{r.n=Math.max(0.5,+n.value||1);recDue(t);save();secR.refresh()};
@@ -343,32 +348,74 @@ function review(skip){
  const ac=el('div','acts');
  ac.append(b('На эту неделю','ok',()=>next(()=>mv(t,'',cur(),false))),b('На потом','',()=>next(()=>mv(t,'','',true))),b('Отменить','del',()=>askCancel(t,ch,()=>{save();review(skip)})),b('Пропустить','',()=>{skip.push(t.id);review(skip)}));
  const ch=el('div');s.append(fld('Назначить день',di),ac,ch);$('ov').classList.add('show')}
-const ENT={projects:{one:'Проект',ph:'Название проекта',date:'Срок',empty:'Проектов пока нет. Нажми «+», чтобы добавить.',done:'Закрыто',mark:'Закрыть проект'},goals:{one:'Цель',ph:'Название цели',date:'Срок',empty:'Целей пока нет. Нажми «+», чтобы добавить.',done:'Достигнуто',mark:'Отметить достигнутой'},wishes:{one:'Желание',ph:'Чего хочется',empty:'Желаний пока нет. Нажми «+», чтобы добавить.',done:'Исполнено',mark:'Отметить исполненным'}};
+const ENT={projects:{one:'Проект',ph:'Название проекта',date:'Срок',empty:'Проектов пока нет. Нажми «+», чтобы добавить.'},goals:{one:'Цель',ph:'Название цели',date:'Срок',empty:'Целей пока нет. Нажми «+», чтобы добавить.'},wishes:{one:'Желание',ph:'Чего хочется',empty:'Желаний пока нет. Нажми «+», чтобы добавить.',mark:'Отметить исполненным'}};
+const GOAL_TABS=[['active','Активные'],['paused','Пауза'],['someday','Когда-нибудь'],['cancelled','Отмена'],['done','Завершено']];
+const statusLabel={active:'Активна',paused:'Пауза',someday:'Когда-нибудь',cancelled:'Отмена',done:'Завершено'};
 function backChip(L){const bk=el('div','wn'),b=el('button','chip','‹ Главная');b.onclick=()=>{scr='home';render()};bk.append(b);L.append(bk)}
-function entRow(k,x){const r=el('div','row'+(x.done?' d':'')),c=el('button','chk'+(x.done?' on':''));c.setAttribute('aria-label','Отметить');
- c.onclick=e=>{e.stopPropagation();x.done=!x.done;x.doneAt=x.done?Date.now():0;save();render()};
- const b=el('div','rb');b.append(el('div','rt',x.t));
- if(x.date)b.append(el('div','meta'+(!x.done&&x.date<today()?' late':''),'до '+dlabel(x.date)));
- if(x.note)b.append(el('div','meta',x.note.split('\n')[0]));
- r.append(c,b);r.onclick=()=>openEnt(k,x);return r}
+function pctBar(value){const wrap=el('div','progress'),fill=el('div','progress-fill');fill.style.width=Math.max(0,Math.min(100,value))+'%';wrap.append(fill);return wrap}
+function projectTasks(p){return S.tasks.filter(t=>t.projectId===p.id)}
+function projectProgress(p){const a=projectTasks(p).filter(t=>t.status!=='cancelled');return a.length?Math.round(a.filter(t=>t.status==='done').length/a.length*100):0}
+function goalProjects(g){return S.projects.filter(p=>p.goalId===g.id)}
+function goalProgress(g){const a=goalProjects(g).filter(p=>p.status!=='cancelled');return a.length?Math.round(a.filter(p=>p.status==='done').length/a.length*100):0}
+function entRow(k,x){
+ if(k==='goals')return goalTile(x);
+ if(k==='projects')return projectTile(x);
+ const r=el('div','row'+(x.done?' d':'')),b=el('div','rb');b.append(el('div','rt',x.t));if(x.note)b.append(el('div','meta',x.note));r.append(b);r.onclick=()=>openEnt(k,x);return r}
+function goalTile(g){const b=el('button','goal-tile');b.append(el('div','goal-name',g.t));const pct=goalProgress(g),meta=el('div','goal-meta',pct+'% · '+goalProjects(g).filter(p=>p.status==='done').length+' из '+goalProjects(g).filter(p=>p.status!=='cancelled').length+' проектов');b.append(pctBar(pct),meta);if(g.date)b.append(el('div','meta','до '+dlabel(g.date)));b.onclick=()=>openEnt('goals',g);return b}
+function projectTile(p){const b=el('button','project-tile'),tasks=projectTasks(p),active=tasks.filter(op).length,pct=projectProgress(p);b.append(el('div','goal-name',p.t),pctBar(pct),el('div','goal-meta',pct+'% · '+active+' активных задач'));b.onclick=()=>openEnt('projects',p);return b}
 function vEnt(L){backChip(L);const k=scr,a=S[k],cfg=ENT[k];
- const op2=a.filter(x=>!x.done).sort((p,q)=>(p.date||'9')<(q.date||'9')?-1:(p.date||'9')>(q.date||'9')?1:p.created-q.created),dn=a.filter(x=>x.done).sort((p,q)=>q.doneAt-p.doneAt);
+ if(k==='goals'){
+  const tabs=el('div','tabs goal-tabs');let active='active';
+  const draw=()=>{tabs.textContent='';GOAL_TABS.forEach(([key,label])=>{const b=el('button','tab'+(active===key?' on':''),label);const n=a.filter(x=>(x.status|| (x.done?'done':'active'))===key).length;if(n)b.append(el('b',null,n));b.onclick=()=>{active=key;draw();cards.textContent='';a.filter(x=>(x.status||(x.done?'done':'active'))===active).forEach(x=>cards.append(goalTile(x)));if(!cards.children.length)cards.append(el('div','empty','Здесь пока пусто.'))};tabs.append(b)})};
+  const cards=el('div','goal-grid');draw();a.filter(x=>(x.status||(x.done?'done':'active'))===active).forEach(x=>cards.append(goalTile(x)));if(!cards.children.length)cards.append(el('div','empty','Здесь пока пусто.'));L.append(tabs,cards);return;
+ }
  if(!a.length)L.append(el('div','empty',cfg.empty));
- op2.forEach(x=>L.append(entRow(k,x)));
- if(dn.length){L.append(el('div','dh',cfg.done));dn.forEach(x=>L.append(entRow(k,x)))}}
-function openEnt(k,x){
- edit=null;const cfg=ENT[k],isNew=!x,it=x||{id:uid(),t:'',note:'',date:'',done:false,doneAt:0,created:Date.now()};let pushed=!isNew;
+ if(k==='projects'){
+  const active=a.filter(x=>(x.status|| (x.done?'done':'active'))==='active');active.forEach(x=>L.append(projectTile(x)));
+  const other=a.filter(x=>(x.status||(x.done?'done':'active'))!=='active');if(other.length){L.append(el('div','dh','Завершённые и отменённые'));other.forEach(x=>L.append(projectTile(x)))}
+ }else a.forEach(x=>L.append(entRow(k,x)));
+}
+function openEnt(k,x,goalId){
+ edit=null;const cfg=ENT[k],isNew=!x,it=x||{id:uid(),t:'',note:'',date:'',done:false,doneAt:0,created:Date.now(),status:'active',goalId:goalId||'',log:[]};if(!it.status)it.status=it.done?'done':'active';it.log=it.log||[];let pushed=!isNew;
  const s=$('sheet');s.textContent='';
  const commit=()=>{if(!pushed&&it.t.trim()){S[k].push(it);pushed=true}if(pushed)save()};
  const ti=el('input');ti.placeholder=cfg.ph;ti.value=it.t;ti.oninput=()=>{it.t=ti.value;commit()};
  const nt=el('textarea');nt.rows=3;nt.placeholder='Заметка';nt.value=it.note;nt.oninput=()=>{it.note=nt.value;commit()};
  s.append(el('p','title st',cfg.one),fld('Название',ti));
- if(cfg.date){const di=el('input');di.type='date';di.value=it.date;di.onchange=()=>{it.date=di.value;commit()};s.append(fld(cfg.date,di))}
+ if(cfg.date){const di=el('input');di.type='date';di.value=it.date||'';di.onchange=()=>{it.date=di.value;commit()};s.append(fld(cfg.date,di))}
  s.append(fld('Заметка',nt));
+ if(k==='projects'){
+  const gs=el('select');const no=el('option',null,'Без цели');no.value='';gs.append(no);S.goals.filter(g=>g.status==='active'||g.id===it.goalId).forEach(g=>{const o=el('option',null,g.t);o.value=g.id;if(g.id===it.goalId)o.selected=true;gs.append(o)});gs.onchange=()=>{it.goalId=gs.value;commit()};s.append(fld('Цель',gs));
+  const pct=projectProgress(it);s.append(el('div','sub','Прогресс проекта · '+pct+'%'),pctBar(pct));
+  const tabs=el('div','tabs'),tasksTab=el('button','tab on','Задачи'),histTab=el('button','tab','История'),body=el('div');tabs.append(tasksTab,histTab);s.append(tabs,body);
+  const drawTasks=()=>{body.textContent='';const ts=projectTasks(it).filter(op);if(!ts.length)body.append(el('div','empty','Активных задач пока нет.'));ts.forEach(t=>body.append(row(t)));const add=el('button','ok sh','＋ Новая задача в проекте');add.onclick=()=>{const t=fix({t:'',projectId:it.id});S.tasks.push(t);save();closeSheet();openSheet(t)};body.append(add)};
+  const drawHistory=()=>{body.textContent='';const ts=projectTasks(it).filter(t=>!op(t));if(!ts.length)body.append(el('div','empty','История задач пока пуста.'));ts.sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).forEach(t=>{const r=el('div','row'+(t.status==='done'?' d':'')),b=el('div','rb');b.append(el('div','rt',t.t),el('div','meta',(t.status==='done'?'Выполнена':'Отменена')+' · '+dlabel(iso(new Date(t.doneAt||Date.now())))));r.append(b);r.onclick=()=>{closeSheet();openSheet(t)};body.append(r)});(it.log||[]).filter(e=>e.type==='move').forEach(e=>body.append(el('div','meta','Перенос задачи «'+e.task+'» в «'+e.to+'» · '+dlabel(iso(new Date(e.at))))))};
+  tasksTab.onclick=()=>{tasksTab.classList.add('on');histTab.classList.remove('on');drawTasks()};histTab.onclick=()=>{histTab.classList.add('on');tasksTab.classList.remove('on');drawHistory()};drawTasks();
+ }else if(k==='goals'){
+  const pct=goalProgress(it);s.append(el('div','sub','Прогресс цели · '+pct+'%'),pctBar(pct));
+  const ps=goalProjects(it);const ph=el('div','dh','Проекты');s.append(ph);if(!ps.length)s.append(el('div','empty','Проектов пока нет.'));
+  ps.forEach(p=>{const b=projectTile(p);s.append(b)});
+  const add=el('button','sh','＋ Новый проект');add.onclick=()=>{closeSheet();openEnt('projects',null,it.id)};s.append(add);
+ }
  const ac=el('div','acts'),ok=el('button','ok','Готово');ok.onclick=closeSheet;ac.append(ok);
- if(!isNew){const mk=el('button','',it.done?'Вернуть в работу':cfg.mark);mk.onclick=()=>{it.done=!it.done;it.doneAt=it.done?Date.now():0;save();closeSheet()};
-  const del=el('button','del','Удалить');del.onclick=()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='Точно удалить?';return}S[k]=S[k].filter(y=>y!==it);save();closeSheet()};ac.append(mk,del)}
- s.append(ac);$('ov').classList.add('show');if(isNew)setTimeout(()=>ti.focus(),50)}
+ if(!isNew){
+  if(k==='goals'){
+   const sel=el('select');GOAL_TABS.forEach(([v,l])=>{const o=el('option',null,l);o.value=v;if((it.status||'active')===v)o.selected=true;sel.append(o)});
+   const change=el('button','tog','Изменить статус');change.onclick=()=>{const next=sel.value;if(next==='done'||next==='cancelled'){closeGoal(it,next);return}setGoalState(it,next);save();closeSheet()};s.append(fld('Состояние цели',sel),change);
+   if(it.status==='done'||it.status==='cancelled'){const restore=el('button',null,'Восстановить цель и цепочку');restore.onclick=()=>{restoreGoal(it);save();closeSheet()};ac.append(restore)}
+  }else if(k==='projects'){
+   const status=el('div','sub','Статус: '+statusLabel[it.status||'active']);s.append(status);
+   const close=el('button',null,'Закрыть проект');close.onclick=()=>closeProject(it);ac.append(close);
+   if(it.status==='done'||it.status==='cancelled'){const re=el('button',null,'Восстановить проект');re.onclick=()=>{it.status='active';it.done=false;save();closeSheet()};ac.append(re)}
+  }else{const mk=el('button','',it.done?'Вернуть в работу':cfg.mark||'Отметить');mk.onclick=()=>{it.done=!it.done;it.doneAt=it.done?Date.now():0;save();closeSheet()};ac.append(mk)}
+  const del=el('button','del','Удалить');del.onclick=()=>{if(!del.dataset.s){del.dataset.s=1;del.textContent='Точно удалить?';return}S[k]=S[k].filter(y=>y!==it);if(k==='projects')S.tasks.forEach(t=>{if(t.projectId===it.id)t.projectId=''});save();closeSheet()};ac.append(del)
+ }
+ s.append(ac);$('ov').classList.add('show');if(isNew)setTimeout(()=>ti.focus(),50)
+}
+function closeProject(p){const open=projectTasks(p).filter(t=>t.status==='open');const s=$('sheet');const box=el('div','sub','В проекте осталось открытых задач: '+open.length+'. Что с ними сделать?');const ac=el('div','acts');[['Отвязать',()=>open.forEach(t=>{t.projectId='';lg(t,'project','Отвязана при закрытии проекта')})],['Отменить',()=>open.forEach(t=>{t.status='cancelled';t.doneAt=Date.now();t.reason='Проект закрыт';lg(t,'cancel','Отменена при закрытии проекта')})],['Удалить',()=>{S.tasks=S.tasks.filter(t=>!open.includes(t))}]].forEach(([label,fn])=>{const b=el('button',label==='Удалить'?'del':'',label);b.onclick=()=>{if(label==='Удалить'&&!b.dataset.confirm){b.dataset.confirm='1';b.textContent='Точно удалить?';return}fn();p.status='done';p.done=true;p.doneAt=Date.now();p.log=p.log||[];p.log.push({at:Date.now(),type:'close'});save();closeSheet()};ac.append(b)});s.append(box,ac)}
+function closeGoal(g,status){const ps=goalProjects(g),open=ps.flatMap(projectTasks).filter(t=>t.status==='open');const s=$('sheet');s.textContent='';s.append(el('p','title st',status==='done'?'Завершить цель?':'Отменить цель?'),el('div','sub','Будут закрыты '+ps.length+' проектов. Открытых задач: '+open.length+'.'));const ac=el('div','acts');[['Отменить задачи',()=>open.forEach(t=>{t.status='cancelled';t.doneAt=Date.now();t.reason='Каскадное закрытие цели';t.closedByGoal=g.id;lg(t,'cancel','Отменена при закрытии цели')})],['Удалить задачи',()=>{g.deletedTasks=open.map(t=>JSON.parse(JSON.stringify(t)));S.tasks=S.tasks.filter(t=>!open.includes(t))}]].forEach(([label,fn])=>{const b=el('button',label==='Удалить задачи'?'del':'',label);b.onclick=()=>{if(label==='Удалить задачи'&&!b.dataset.confirm){b.dataset.confirm='1';b.textContent='Точно удалить?';return}fn();g.snapshot={goalStatus:g.status||'active',projects:ps.map(p=>({id:p.id,status:p.status||'active'})),tasks:open.map(t=>({id:t.id,status:t.status,projectId:t.projectId,closedByGoal:t.closedByGoal}))};ps.forEach(p=>{p.status=status;p.done=status==='done';p.closedByGoal=g.id});g.status=status;g.done=status==='done';g.doneAt=Date.now();g.log.push({at:Date.now(),type:status});save();closeSheet()};ac.append(b)});s.append(ac);$('ov').classList.add('show')}
+function setGoalState(g,status){const ps=goalProjects(g);if(status==='paused'||status==='someday'){if(!['paused','someday'].includes(g.status)){g.snapshot={projects:ps.map(p=>({id:p.id,status:p.status||'active'})),tasks:ps.flatMap(projectTasks).map(t=>({id:t.id,status:t.status}))}}ps.forEach(p=>{if(!['done','cancelled'].includes(p.status))p.status=status});}else if(status==='active'){restoreGoal(g)}g.status=status;g.done=false;g.log=g.log||[];g.log.push({at:Date.now(),type:status})}
+function restoreGoal(g){if(g.deletedTasks&&g.deletedTasks.length){g.deletedTasks.forEach(t=>{if(!S.tasks.some(x=>x.id===t.id))S.tasks.push(fix(t))});g.deletedTasks=[]}if(g.snapshot){(g.snapshot.projects||[]).forEach(x=>{const p=S.projects.find(p=>p.id===x.id);if(p)p.status=x.status});(g.snapshot.tasks||[]).forEach(x=>{const t=S.tasks.find(t=>t.id===x.id);if(t&&t.closedByGoal===g.id){t.status='open';t.doneAt=0;delete t.closedByGoal;lg(t,'reopen','Восстановлена вместе с целью')}else if(t&&t.status==='open')t.status=x.status})}g.status=g.snapshot&&g.snapshot.goalStatus||'active';g.done=false;g.log=g.log||[];g.log.push({at:Date.now(),type:'restore'})}
 function vSpheres(L){backChip(L);if(!S.spheres.length)L.append(el('div','empty','Сфер пока нет. Нажми «+», чтобы добавить.'));
  S.spheres.forEach(n=>{const c=S.tasks.filter(t=>t.sphere===n&&op(t)).length,b=el('button','mi',n);if(c)b.append(el('b',null,c));b.onclick=()=>openSphere(n);L.append(b)})}
 function openSphere(n){
@@ -393,7 +440,7 @@ function openSettings(){
  const ex=el('button','ok','Скопировать копию'),im=el('button','del','Восстановить из текста');
  ex.onclick=async()=>{ta.value=JSON.stringify(S);ta.select();let ok=false;try{await navigator.clipboard.writeText(ta.value);ok=true}catch(e){}toast(ok?'Копия скопирована — вставь её в заметки':'Выдели текст и скопируй вручную')};
  im.onclick=()=>{if(!im.dataset.s){im.dataset.s=1;im.textContent='Заменить все данные?';return}
-  try{const d=JSON.parse(ta.value);if(!Array.isArray(d.tasks))throw 0;S.tasks=d.tasks.map(fix);if(d.spheres)S.spheres=d.spheres;if(d.months)S.months=d.months;['projects','goals','wishes'].forEach(k=>{S[k]=Array.isArray(d[k])?d[k]:[]});save();closeSheet();toast('Данные восстановлены')}catch(e){im.dataset.s='';im.textContent='Восстановить из текста';toast('Не удалось прочитать копию')}};
+  try{const d=JSON.parse(ta.value);if(!Array.isArray(d.tasks))throw 0;S.tasks=d.tasks.map(fix);if(d.spheres)S.spheres=d.spheres;if(d.months)S.months=d.months;['projects','goals','wishes'].forEach(k=>{S[k]=Array.isArray(d[k])?d[k].map(x=>Object.assign({id:uid(),status:x.done?'done':'active',goalId:'',log:[]},x)):[]});save();closeSheet();toast('Данные восстановлены')}catch(e){im.dataset.s='';im.textContent='Восстановить из текста';toast('Не удалось прочитать копию')}};
  const ac=el('div','acts');ac.append(ex,im);const cl=el('button','tog','Закрыть');cl.onclick=closeSheet;s.append(ta,ac,cl);$('ov').classList.add('show')}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
