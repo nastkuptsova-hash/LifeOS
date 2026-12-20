@@ -131,7 +131,7 @@ function advance(t){const r=t.rec,td=today();let nx;if(r.mode==='cal'){nx=t.date
 function complete(t){
  const open=t.subs.filter(s=>!s.done&&!s.opt);if(open.length){toast('Есть незакрытые пункты: '+open.length);openSheet(t);return}
  const u=snap(),now=Date.now();
- if(t.rec){S.tasks.push(fix(Object.assign({},t,{id:uid(),rec:null,due:'',status:'done',doneAt:now,date:today(),week:cur(),subs:t.subs.map(s=>Object.assign({},s)),log:[{at:t.created,k:'create',tx:'Создана (повторяющаяся задача)'},{at:now,k:'done',tx:'Задача выполнена'}]})));advance(t);lg(t,'done','Выполнено. Следующий раз: '+absd(t.date))}else{t.status='done';t.doneAt=now;lg(t,'done','Задача выполнена')}
+ if(t.rec){const od=t.date&&t.date<today()?t.date:today();S.tasks.push(fix(Object.assign({},t,{id:uid(),rec:null,due:'',status:'done',doneAt:now,date:od,week:mon(od),subs:t.subs.map(s=>Object.assign({},s)),log:[{at:t.created,k:'create',tx:'Создана (повторяющаяся задача)'},{at:now,k:'done',tx:od<today()?'Задача выполнена (за '+absd(od)+')':'Задача выполнена'}]})));advance(t);lg(t,'done','Выполнено. Следующий раз: '+absd(t.date))}else{t.status='done';t.doneAt=now;lg(t,'done','Задача выполнена')}
  save();render();toast('Выполнено',u)}
 function setStatus(t,st){const u=snap();t.status=st;t.doneAt=st==='open'?0:Date.now();lg(t,st==='open'?'reopen':st==='done'?'done':'cancel',st==='open'?'Возвращена в работу':st==='done'?'Задача выполнена':'Задача отменена');save();render();return u}
 const V={tasks:t=>op(t),inbox:t=>op(t)&&!t.week&&!t.date&&!t.later&&!t.rec,later:t=>op(t)&&t.later,wait:t=>op(t)&&t.wait,rec:t=>op(t)&&t.rec,hist:t=>!op(t)};
