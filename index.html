@@ -55,7 +55,7 @@ main{flex:1;overflow-y:auto;padding:20px 22px 24px}
 .toast.show{display:block}.toast button{color:#c3c7f2;margin-left:12px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 4px;font:400 16px/1.2 var(--serif);text-align:center;display:flex;align-items:center;justify-content:center}
-.nav{display:flex;border-top:1px solid var(--line);background:var(--bg)}.nav button{flex:1;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut)}.nav button.on{color:var(--ac)}
+.nav{display:flex;border-top:1px solid var(--line);background:var(--bg)}.nav button{flex:1;padding:9px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut)}.nav button.on{color:var(--ac)}.ndw{position:relative;display:flex}
 .mi{display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 14px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;text-align:left}.mi b{color:var(--mut);font-weight:600}
 .go{flex:none;align-self:center;font-size:12px;color:var(--ac);padding:4px 10px;border-radius:var(--r);background:var(--acs)}
 .row.d .rt{text-decoration:line-through}.row.h{opacity:.6}
@@ -126,7 +126,7 @@ header.hm{padding-bottom:16px}
 <header id="hd"></header>
 <main id="list"></main>
 <button class="fab" id="fab" aria-label="Новая задача">＋</button>
-<nav class="nav"><button id="nh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg><span>Главная</span></button><button id="nm"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Ещё</span></button></nav>
+<nav class="nav"><button id="nh"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></svg><span>Главная</span></button><button id="nd" aria-label="Сегодня"><span class="ndw"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/></svg></span><span>Сегодня</span></button><button id="nm"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Ещё</span></button></nav>
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -211,7 +211,7 @@ function vGroups(L){
   const c=cur(),g={};a.forEach(t=>{const k=t.week||'';(g[k]=g[k]||[]).push(t)});
   const ks=Object.keys(g),fut=ks.filter(k=>k&&k>=c).sort(),none=ks.filter(k=>!k),pa=ks.filter(k=>k&&k<c).sort().reverse();
   [...fut,...none,...pa].forEach(k=>grp(L,!k?'Без недели':(k===c?'Эта неделя · ':'')+rng(k),g[k].sort(srt)))}}
-let scr='home',dy=today();
+let scr='day',dy=today();
 const TITLE=()=>scr==='more'?'Ещё':scr==='weeks'?'Недели':STUB[scr]||T[scr]||'';
 function drawHead(){
  const h=$('hd');h.textContent='';
@@ -281,14 +281,14 @@ function vMore(L){[['inbox'],['wait'],['rec'],['hist']].forEach(([k])=>{const n=
 function render(){
  drawHead();
  const lists=['inbox','later','wait','rec','hist'];
- $('nh').classList.toggle('on',!(scr==='more'||lists.includes(scr)));$('nm').classList.toggle('on',scr==='more'||lists.includes(scr));
+ const isT=scr==='day'&&dy===today();$('nd').classList.toggle('on',isT);$('nh').classList.toggle('on',!(scr==='more'||lists.includes(scr))&&!isT);$('nm').classList.toggle('on',scr==='more'||lists.includes(scr));
  $('fab').style.display=PH[scr]?'flex':'none';
  const L=$('list');L.textContent='';
  if(scr==='home')vHome(L);else if(scr==='day')vDay(L);else if(scr==='week')vWeek(L);else if(scr==='weeks')vWeeks(L);else if(scr==='more')vMore(L);
  else if(scr==='month')vMonth(L);else if(ENT[scr])vEnt(L);else if(scr==='spheres')vSpheres(L);else if(scr==='overdue'||scr==='nodate')vGroups(L);else if(STUB[scr]){L.append(el('div','empty','Раздел «'+STUB[scr]+'» пока пустой, он появится позже.'))}
  else if(scr==='hist')vList(L,V.hist,(a,b)=>b.doneAt-a.doneAt);else if(scr==='rec')vList(L,V.rec,(a,b)=>(a.date<b.date?-1:1));else vList(L,V[scr])}
 function newTask(){const t=fix({t:''});if(scr==='day'){t.date=dy;t.week=mon(dy)}if(scr==='week')t.week=wk;if(scr==='wait')t.wait=true;S.tasks.push(t);save();openSheet(t)}
-$('fab').onclick=()=>{if(ENT[scr])openEnt(scr);else if(scr==='spheres')openSphere();else newTask()};$('nh').onclick=()=>{scr='home';render()};$('nm').onclick=()=>{scr='more';render()};
+$('fab').onclick=()=>{if(ENT[scr])openEnt(scr);else if(scr==='spheres')openSphere();else newTask()};$('nh').onclick=()=>{scr='home';render()};$('nm').onclick=()=>{scr='more';render()};$('nd').onclick=()=>{scr='day';dy=today();render()};
 function fld(l,...n){const f=el('div','f');f.append(el('label',null,l),...n);return f}
 const num=s=>Number(s.replace(/\s/g,'').replace(',','.'));
 function parseGoalMetric(title){
