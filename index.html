@@ -141,6 +141,7 @@ header.hm{padding-bottom:16px}
 .dayv .chk{align-self:flex-start}.dayv .ri{align-self:flex-start}.dayv .ri .sp{height:22px}.dayv .wl{font-weight:500}
 .swatches{display:flex;gap:14px;padding:6px 0 2px}.sw{width:28px;height:28px;border-radius:50%;border:0;padding:0}.sw.on{outline:2px solid var(--tx);outline-offset:3px}
 main{padding-bottom:96px}
+.calh{display:flex;align-items:center;justify-content:space-between}.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px 0;text-align:center;margin:10px 0}.cw{font-size:11px;color:var(--mut)}.cd{font-size:13px;width:30px;height:30px;line-height:30px;margin:0 auto;border-radius:50%;color:var(--mut)}.cd.on{background:var(--ac);color:var(--on);font-weight:600}.cd.miss{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--red) 55%,transparent);color:var(--tx)}.cd.tdy:not(.on){color:var(--tx);font-weight:600}
 </style></head><body>
 <header id="hd"></header>
 <main id="list"></main>
@@ -178,8 +179,26 @@ function snapAll(){const s=JSON.stringify([S.tasks,S.projects,S.goals]);return()
 function snap(){const s=JSON.stringify(S.tasks);return()=>{S.tasks=JSON.parse(s);save();render()}}
 function mv(t,d,w,l){const a=wlab(t.date,t.week,t.later),b=wlab(d,w,l),gen=x=>x.startsWith('неделя ')?'недели '+x.slice(7):x,acc=x=>x.startsWith('неделя ')?'неделю '+x.slice(7):x;t.date=d;t.week=w;t.later=l;if(a!==b)lg(t,'move',a==='без срока'?'Срок: '+b:b==='без срока'?'Срок сброшен (был: '+a+')':'Перенесена: с '+gen(a)+' на '+acc(b));recDue(t)}
 function advance(t){const r=t.rec,td=today();let nx;if(r.mode==='cal'){nx=t.date||td;do{nx=addU(nx,r.n,r.u)}while(nx<=td)}else nx=addU(td,r.n,r.u);t.date=nx;t.week=mon(nx);t.later=false;t.subs.forEach(s=>{s.done=false;s.doneAt=0});recDue(t)}
+function buildCal(t){const box=el('div');box.style.marginBottom='18px';let cm=new Date();cm.setDate(1);
+ const lf=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+ const draw=()=>{box.textContent='';const set=new Set((t.dh||[]).map(e=>e.d)),td=today(),c0=lf(new Date(t.created||Date.now())),y=cm.getFullYear(),mo=cm.getMonth();
+  const hd=el('div','calh'),pv=el('button','chip','‹'),nx=el('button','chip','›');pv.onclick=()=>{cm.setMonth(mo-1);draw()};nx.onclick=()=>{cm.setMonth(mo+1);draw()};hd.append(pv,el('div','wl',cm.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})),nx);
+  const g=el('div','calg');['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(w=>g.append(el('span','cw',w)));
+  const first=(new Date(y,mo,1).getDay()+6)%7,dim=new Date(y,mo+1,0).getDate();let n=0;
+  for(let i=0;i<first;i++)g.append(el('span'));
+  for(let d=1;d<=dim;d++){const ds=y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');if(set.has(ds))n++;g.append(el('span','cd'+(set.has(ds)?' on':ds<td&&ds>=c0?' miss':'')+(ds===td?' tdy':''),String(d)))}
+  box.append(hd,g,el('div','sub','Отмечено в этом месяце: '+n))};draw();return box}
+const isDaily=t=>!!(t.rec&&t.rec.n===1&&t.rec.u==='d');
+function rollDaily(){const td=today(),d=new Date();d.setDate(d.getDate()-1);const y=iso(d);let ch=false;S.tasks.forEach(t=>{if(t.status==='open'&&isDaily(t)&&t.date&&t.date<td){t.pend=y;t.date=td;t.week=mon(td);ch=true}});if(ch)save()}
+function dailyMark(t,day){t.dh=(t.dh||[]).filter(e=>e.d!==day);t.dh.push({d:day,at:Date.now()})}
+function undoDaily(p){const t=S.tasks.find(x=>x.id===p.id);if(!t)return;const u=snap();t.dh=(t.dh||[]).filter(e=>e.d!==p.date);if(t.date>p.date)t.date=p.date;t.week=mon(t.date);t.pend='';save();render();toast('Отметка снята',u)}
+function askDaily(t){const s=$('sheet'),p=t.pend;s.textContent='';s.append(el('p','title st','За какой день отметить?'),el('div','sub',t.t+' · '+absd(p)+' не отмечено'));const ac=el('div','acts'),mk=(l,fn)=>{const b=el('button',null,l);b.onclick=fn;ac.append(b)};
+ mk('За '+absd(p),()=>{const u=snap();dailyMark(t,p);t.pend='';save();closeSheet();toast('Отмечено за '+absd(p),u)});
+ mk('За сегодня',()=>{t.pend='';closeSheet();complete(t)});
+ s.append(ac);$('ov').classList.remove('full');$('ov').classList.add('show')}
 function complete(t){
  const open=t.subs.filter(s=>!s.done&&!s.opt);if(open.length){toast('Есть незакрытые пункты: '+open.length);openSheet(t);return}
+ if(isDaily(t)){if(t.pend){askDaily(t);return}const u0=snap();dailyMark(t,t.date||today());advance(t);save();render();toast('Выполнено',u0);return}
  const u=snap(),now=Date.now();
  if(t.rec){const od=t.date&&t.date<today()?t.date:today();S.tasks.push(fix(Object.assign({},t,{id:uid(),rec:null,due:'',status:'done',doneAt:now,date:od,week:mon(od),subs:t.subs.map(s=>Object.assign({},s)),log:[{at:t.created,k:'create',tx:'Создана (повторяющаяся задача)'},{at:now,k:'done',tx:od<today()?'Задача выполнена (за '+absd(od)+')':'Задача выполнена'}]})));advance(t);lg(t,'done','Выполнено. Следующий раз: '+absd(t.date))}else{t.status='done';t.doneAt=now;lg(t,'done','Задача выполнена')}
  save();render();toast('Выполнено',u)}
@@ -244,8 +263,8 @@ function drawHead(){
  h.append(el('div','brand','LifeOS'),hd,ws)}
 function row(t){
  const r=el('div','row'+(scr==='day'?' fl':'')+(op(t)?'':t.status==='open'?' h':' d')),c=el('button','chk'+(t.status==='done'?' on':t.status==='cancelled'?' x':''));c.setAttribute('aria-label','Отметить');
- c.onclick=e=>{e.stopPropagation();if(op(t))complete(t);else if(t.status==='open')toast('Задача скрыта: проект не активен');else{const u=setStatus(t,'open');toast('Возвращено в работу',u)}};
- const b=el('div','rb');b.append(el('div','rt'+(op(t)&&late(t)?' late':''),t.t));const pr0=t.projectId&&S.projects.find(p=>p.id===t.projectId);if(scr==='day'&&(t.prio||t.rec||t.wait)){const m=el('div','meta');const mi=h=>{const i=el('span','mic');i.innerHTML=h;m.append(i)};if(t.prio){const x=el('span','mic pr');x.innerHTML='<svg viewBox="0 0 3 12" fill="currentColor" stroke="currentColor"><path d="M1.5 1.6v5.2" stroke-width="2" stroke-linecap="round"/><circle cx="1.5" cy="10" r="1.2" stroke="none"/></svg>';m.append(x)}if(t.rec)mi(ICON.rep);if(t.wait)mi(ICON.clock);b.append(m)}else if(pr0&&scr!=='day')b.append(el('div','meta',pr0.t));
+ c.onclick=e=>{e.stopPropagation();if(t._v){undoDaily(t);return}if(op(t))complete(t);else if(t.status==='open')toast('Задача скрыта: проект не активен');else{const u=setStatus(t,'open');toast('Возвращено в работу',u)}};
+ const b=el('div','rb');b.append(el('div','rt'+(op(t)&&late(t)?' late':''),t.t));const pr0=t.projectId&&S.projects.find(p=>p.id===t.projectId);if(scr==='day'&&(t.prio||t.rec||t.wait||t.pend||t._v)){const m=el('div','meta');const mi=h=>{const i=el('span','mic');i.innerHTML=h;m.append(i)};if(t.prio){const x=el('span','mic pr');x.innerHTML='<svg viewBox="0 0 3 12" fill="currentColor" stroke="currentColor"><path d="M1.5 1.6v5.2" stroke-width="2" stroke-linecap="round"/><circle cx="1.5" cy="10" r="1.2" stroke="none"/></svg>';m.append(x)}if(t.rec)mi(ICON.rep);if(t.wait)mi(ICON.clock);if(t.pend)m.append(el('span','','вчера не отмечено'));if(t._v)m.append(el('span','','отмечено в '+new Date(t.doneAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})));b.append(m)}else if(pr0&&scr!=='day')b.append(el('div','meta',pr0.t));
  if(scr==='hist'&&!op(t))b.append(el('div','meta',(t.status==='done'?'выполнена · ':'отменена · ')+dlabel(iso(new Date(t.doneAt||Date.now())))+(t.reason?' · '+t.reason:'')));
  const pj=t.projectId&&S.projects.find(p=>p.id===t.projectId);if(scr==='day')r.append(el('div','tm'+(t.time?' t':''),t.time||''));if(pj){r.classList.add('hp');const pb=el('i','pb');pb.style.background=projColor(pj);r.append(pb)}r.append(b);const ri=el('div','ri'),ic=(h,cl)=>{const x=el('span',cl||'');x.innerHTML=h;ri.append(x)};
  const rq=t.subs.filter(x=>!x.opt);
@@ -271,7 +290,7 @@ function vWeek(L){
  for(let i=0;i<7;i++){const d=addD(wk,i);sec(d,D(d).toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short'}),d===today()?' td':'',T.filter(t=>op(t)&&t.date===d),T.filter(t=>t.status==='done'&&t.date===d),d)}}
 function vDay(L){
  const td=today();L.classList.add('dayv');if(dy===td)tiles(L);L.append(bar((dy===td?'Сегодня · ':'')+D(dy).toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}),()=>{dy=addD(dy,-1);render()},()=>{dy=addD(dy,1);render()},()=>{dy=td;render()}));
- const all=S.tasks.filter(t=>(op(t)&&t.date===dy)||(t.status==='done'&&t.date===dy)).sort(srtT);L.classList.toggle('hastime',all.some(t=>t.time));L.classList.toggle('cp',all.some(t=>t.prio));L.classList.toggle('cw',all.some(t=>t.wait));L.classList.toggle('cr',all.some(t=>t.rec));L.classList.toggle('cs',all.some(t=>t.subs.some(x=>!x.opt)));
+ const vd=S.tasks.filter(t=>isDaily(t)&&t.status==='open').flatMap(t=>(t.dh||[]).filter(e=>e.d===dy).map(e=>Object.assign({},t,{status:'done',doneAt:e.at,date:dy,_v:1}))),all=S.tasks.filter(t=>(op(t)&&t.date===dy)||(t.status==='done'&&t.date===dy)).concat(vd).sort(srtT);L.classList.toggle('hastime',all.some(t=>t.time));L.classList.toggle('cp',all.some(t=>t.prio));L.classList.toggle('cw',all.some(t=>t.wait));L.classList.toggle('cr',all.some(t=>t.rec));L.classList.toggle('cs',all.some(t=>t.subs.some(x=>!x.opt)));
  const open=all.filter(op),done=all.filter(t=>!op(t));
  let pt=false;open.forEach(t=>{if(pt&&!t.time){L.append(el('div','tsep'));pt=false}if(t.time)pt=true;L.append(row(t))});
  if(!open.length){
@@ -299,7 +318,7 @@ function vHome(L){const mk=(k,l,w)=>{const c=el('button','card'+(w?' w':''),l);c
  grp('Время',[['day','День'],['week','Недели'],['month','Месяц'],['quarter','Квартал'],['year','Год']]);
  grp('Содержание',[['tasks','Задачи'],['projects','Проекты'],['goals','Цели'],['wishes','Желания'],['spheres','Сферы']])}
 function vMore(L){[['inbox'],['wait'],['rec'],['hist']].forEach(([k])=>{const n=k==='hist'?0:S.tasks.filter(V[k]).length,b=el('button','mi',T[k]);if(n)b.append(el('b',null,n));b.onclick=()=>{scr=k;render()};L.append(b)});const s=el('button','mi','Сферы и резервная копия');s.onclick=openSettings;L.append(s)}
-function render(){
+function render(){rollDaily();
  drawHead();
  const lists=['inbox','later','wait','rec','hist'];
  const isT=scr==='day'&&dy===today();$('nd').classList.toggle('on',isT);$('nh').classList.toggle('on',!(scr==='more'||lists.includes(scr))&&!isT);$('nm').classList.toggle('on',scr==='more'||lists.includes(scr));
@@ -338,7 +357,7 @@ function sect(title,body,sum,open){const box=el('div'),h=el('button','sh'),b=el(
  const ref=()=>{h.textContent='';h.append(el('span',null,(b.style.display==='none'?'▸ ':'▾ ')+title),el('i',null,sum?sum():''))};
  h.onclick=()=>{b.style.display=b.style.display==='none'?'block':'none';ref()};
  box.append(h,b);ref();return{el:box,refresh:ref,open:v=>{b.style.display=v?'block':'none';ref()}}}
-function openSheet(t){
+function openSheet(t){if(t._v)t=S.tasks.find(x=>x.id===t.id)||t;
  edit=t;ttl0=t.t;rec0=JSON.stringify(t.rec);const s=$('sheet');s.textContent='';let secT,secS,secO,secR,bp,bw,br;
  const wi=el('input');wi.placeholder='От кого / чего жду';wi.value=t.who||'';wi.style.display=t.wait?'block':'none';wi.oninput=()=>{t.who=wi.value;save()};
  const mk=(h,lb,on,fn)=>{const b=el('button','ibtn'+(on?' on':''));b.innerHTML=h;b.setAttribute('aria-label',lb);b.onclick=fn;return b};
@@ -389,7 +408,7 @@ function openSheet(t){
  const rbody=el('div');rbody.append(tr,rb);secR=sect('Настроить повторение',rbody,()=>t.rec?'каждые '+t.rec.n+' '+UL[t.rec.u]:'');
  const hb=el('div','jr'),tabT=el('button','on','Задача'),tabH=el('button',null,'История');
  const cnt=()=>{tabH.textContent='История'+(t.log.length?' · '+t.log.length:'')};cnt();
- const drawH=()=>{hb.textContent='';cnt();if(!t.log.length)hb.append(el('div','empty','История пуста.'));let last='';(t.log||[]).slice().reverse().forEach(e=>{const dt=new Date(e.at),d=iso(dt);if(d!==last){last=d;hb.append(el('div','jd',dt.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short',year:dt.getFullYear()===new Date().getFullYear()?undefined:'numeric'})))}
+ const drawH=()=>{hb.textContent='';cnt();if(isDaily(t))hb.append(buildCal(t));const lg0=(t.log||[]).filter(e=>!(isDaily(t)&&/^(Отмечено|Пропущено|Отметка)/.test(e.tx)));if(!lg0.length)hb.append(el('div','empty','История пуста.'));let last='';lg0.slice().reverse().forEach(e=>{const dt=new Date(e.at),d=iso(dt);if(d!==last){last=d;hb.append(el('div','jd',dt.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'short',year:dt.getFullYear()===new Date().getFullYear()?undefined:'numeric'})))}
   const ev=el('div','je'),cf=el('div','jc'),x=el('button','chip jx','✕');x.setAttribute('aria-label','Удалить запись');
   x.onclick=()=>{if(cf.firstChild){cf.textContent='';return}const y=el('button','chip del','Удалить'),n=el('button','chip','Не надо');y.onclick=()=>{t.log=t.log.filter(z=>z!==e);save();drawH()};n.onclick=()=>{cf.textContent=''};cf.append(el('span',null,'Удалить запись из истории?'),y,n)};
   const bx=el('div');bx.append(el('div',null,e.tx),el('div','jt',dt.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})),cf);
